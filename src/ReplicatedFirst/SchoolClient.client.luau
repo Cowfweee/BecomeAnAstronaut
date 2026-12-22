@@ -140,6 +140,8 @@ local function bindHold(name,attr,title,pos,...)
 end
 bindHold("Sprint","WantSprint","RUN",UDim2.new(1,-170,1,-130),Enum.KeyCode.LeftShift,Enum.KeyCode.ButtonL3)
 bindHold("Slide","WantLow","SLIDE",UDim2.new(1,-100,1,-190),Enum.KeyCode.C,Enum.KeyCode.ButtonB,Run:IsStudio() and Enum.KeyCode.C or Enum.KeyCode.LeftControl) -- ctrl is full of Studio shortcuts, so it only counts in the published game
+-- on phones the two buttons are bigger and light up while they are switched on
+for _,q in {{"Sprint","WantSprint"},{"Slide","WantLow"}} do local b=CAS:GetButton(q[1]) if b then b.Size=UDim2.fromOffset(72,72) local function paint() b.ImageColor3=want(q[2]) and Color3.fromRGB(255,190,70) or Color3.new(1,1,1) end paint() player:GetAttributeChangedSignal(q[2]):Connect(paint) end end
 UIS.WindowFocusReleased:Connect(function() player:SetAttribute("WantSprint",false) player:SetAttribute("WantLow",false) end)
 local races,lowG=Tags:GetTagged("Race"),Tags:GetTagged("LowG")
 local ducks=Tags:GetTagged("Duck")
