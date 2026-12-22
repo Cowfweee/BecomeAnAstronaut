@@ -21,3 +21,6 @@ saved in the place on Roblox. Newest first.
   got the bench rifle the other lanes have. The eight `Distance board`s were
   raised 2.2 studs out of the rocks.
 - **Briefing.** The model plate reads `THE ALBATROSS  1:300`.
+
+## 2026-12-22 (later)
+- Mateo (Workspace.School.People.Mateo): added MeshPart "Caricature head" (Roblox-generated mesh, asset 110225753004552), 2.5 studs wide, welded to Head. Head, the "Drawn head" card and its decal, and the two small ear blocks are now transparent. Mega Mateo clones this model, so it inherits the new head; scaling checked at 4.6x.
