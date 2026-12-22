@@ -218,14 +218,22 @@ Done, tested in a Studio playtest where noted:
   distance signs are out of the rocks. Tested.
 - Suit pods can't be walked through; helmets and gloves sit on their shelves.
 - Jet flight: at least 3 targets must be hit, shown on screen.
-- Jetpack burns 4.2s instead of 2.6s.
+- Jetpack: fuel is back to 2.6s; the room is a longer zig-zag instead. Two energy
+  fences force a route past six fuel cells.
+- Joe duel terrain: two rock ridges with slide-through tunnels and 15 low walls.
+  Standing gets you shot, crouching behind a low wall saves you, and sliding
+  gets you through the tunnels. Joe crouches, slides, vaults and flanks too.
+  There is no reload prompt.
+- Air station: the rifle range now fires north, away from the runway, with its
+  rock berm, and the painted path leads into it. The flight suits and the jet
+  unlock only after you pass the range. The windsock sits beside the runway and
+  moves in the wind. Tested.
 - Phone run and slide buttons are bigger and light up while on (not tested on
   a phone).
 - No flames in space: Joe's wreck vents gas and sparks.
 - Multiplayer proposal: `docs/multiplayer-proposal.md`.
 
-Still to do: everything else above, most of all new models (Mateo caricature,
-keys with faces, landers, Sparrow, tower, fuel truck, gun with a red dot,
+Still to do: everything else above, most of all new models (landers, Sparrow, tower, fuel truck, gun with a red dot,
 geese, NPC clothing), the bullies' looks (last), Z-fighting on the ship beds
 and corners, docking, the spacewalk, Europa, ship rooms, race laps, Mega
 Mateo's fight, the chase logic and the final reveal.
