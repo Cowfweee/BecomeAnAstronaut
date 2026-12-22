@@ -192,3 +192,40 @@ stage, in play order. Items marked **Critical** block players.
   out of the ship.
 - Drop the time skip; have the conversation when they get home. Keep some kind of
   reveal at the end, done creatively.
+
+## Progress (2026-12-22)
+
+Done, tested in a Studio playtest where noted:
+
+- Black screen after dying: retrying the lair after beating Joe skipped the only
+  fade-in. Fixed and tested.
+- Camera clipping: a camera-only collision group for 13,339 decorations plus
+  the `CameraGuard` script. Tested.
+- Objectives: new objectives appear large in the middle of the screen, then
+  move to the top. Tested.
+- Skip is a labelled `SKIP (X)` button under the dialogue box. Tested.
+- "Hold her steady" is now "Steer the rocket", with Mission Control explaining it.
+- The ship is renamed the **Albatross** everywhere (it pairs with the Sparrow).
+- "May 2011" is now "4 months later"; the "June 2012" card is now "Home".
+- Bullies: Speed's apology, Joe's first-grade line and the "better pilot"
+  exchange are rewritten; Joe is a backstabber from the start of the climb;
+  the press-conference tribute and credits are no longer sentimental.
+- Joe duel: cover rocks are solid (5 of 6 let bullets through), Joe reloads
+  after two bursts, lightning targets you less and warns longer, crates heal,
+  and a retry skips the fly-in. Tested.
+- Lair spikes are solid.
+- Rifle range: any lane works, lane 2 has its rifle, the roof is solid, and the
+  distance signs are out of the rocks. Tested.
+- Suit pods can't be walked through; helmets and gloves sit on their shelves.
+- Jet flight: at least 3 targets must be hit, shown on screen.
+- Jetpack burns 4.2s instead of 2.6s.
+- Phone run and slide buttons are bigger and light up while on (not tested on
+  a phone).
+- No flames in space: Joe's wreck vents gas and sparks.
+- Multiplayer proposal: `docs/multiplayer-proposal.md`.
+
+Still to do: everything else above, most of all new models (Mateo caricature,
+keys with faces, landers, Sparrow, tower, fuel truck, gun with a red dot,
+geese, NPC clothing), the bullies' looks (last), Z-fighting on the ship beds
+and corners, docking, the spacewalk, Europa, ship rooms, race laps, Mega
+Mateo's fight, the chase logic and the final reveal.
