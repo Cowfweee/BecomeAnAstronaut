@@ -63,8 +63,8 @@ local function prop(size,cf,col,mat,shape,parent) return mk("Part",{Anchored=tru
 local rng=Random.new(2011) local stars={}
 for i=1,260 do local z=-rng:NextNumber(560,860) local s=rng:NextNumber()^4*2+.55 stars[i]={prop(V(s,s,s),C(rng:NextNumber(-.82,.82)*-z,rng:NextNumber(-.46,.46)*-z,z),i%7==0 and rgb(255,214,170) or i%5==0 and rgb(176,204,255) or rgb(255,255,255),Enum.Material.Neon,Enum.PartType.Ball),rng:NextNumber(0,6),rng:NextNumber(.5,1.6)} end
 local PC,PR=V(98,6,-430),128
-local disc=prop(V(1,1,.2)*1,C(PC+V(0,0,-30)),INK) disc.Size=V(PR*2/.86*1.035,PR*2/.86*1.035,.2) disc.Transparency=1 local dg=mk("SurfaceGui",{Face=Enum.NormalId.Back,SizingMode=Enum.SurfaceGuiSizingMode.FixedSize,CanvasSize=V2(1024,1024),LightInfluence=0,MaxDistance=5000},disc) planet.Parent=dg -- only its glow shows, round the edge
-local layers=Planet.build(set,PR,Info,Assets,{spot=-.38}) local TILT=C(PC)*A(.06,0,-.16)
+-- the painted picture that used to sit behind the globe for its glow peeked out round the edge; a real halo now
+local layers=Planet.build(set,PR,Info,Assets,{spot=-.38}) local TILT=C(PC)*A(.06,0,-.16) do local h=Assets:FindFirstChild("IM_Halo") Planet.halo(set,PR*.994,Color3.fromRGB(255,214,180),function() return F*TILT end,.94,h and h.TextureID) end
 local function moon(n,k) local q=Info[n] local p=Assets:FindFirstChild(n):Clone() p.Anchored=true p.CanCollide=false p.CanQuery=false p.CastShadow=false p.Size=V(q[1],q[2],q[3])*k p.Material=Enum.Material.SmoothPlastic p.Color=Color3.new(1,1,1) p.Parent=set return p end
 local io,europa=moon("MoonIo",8),moon("MoonGanymede",11.5)
 -- what fell out of the backpack

@@ -20,7 +20,7 @@ local function waitGo(name,stop) local q=go(name) q.Enabled=true local ar=mk("Bi
 local function thing(n,k,par,col) local m=F.mesh(n,k,par or workspace,col) bin(m.p) return m end
 local function space() local f=mk("Folder",{Name="Space set"},workspace) bin(f) return f end
 local function halley(par,k) return F.halley(par,k,bin) end
-local function jupiter(par,R,at,speed) local list=Planet.build(par,R,Info,Assets,{spot=.2}) local j={cf=C(at)*A(0,0,-.05)} bin(Run.RenderStepped:Connect(function() Planet.step(list,j.cf,speed or .01) end)) F.halo(par,R*.994,rgb(255,214,180),function() return j.cf.Position end,.945) return j end
+local function jupiter(par,R,at,speed) local list=Planet.build(par,R,Info,Assets,{spot=.2}) local j={cf=C(at)*A(0,0,-.05)} bin(Run.RenderStepped:Connect(function() Planet.step(list,j.cf,speed or .01) end)) F.halo(par,R*.994,rgb(255,214,180),function() return j.cf end,.94) return j end
 -- only the place you are in exists. everything else in the world, buildings and ground, is put away, so there is never anything below you that shouldn't be there
 local stashed,stashAs={},false
 local function stash(name) if name==false then name=nil end if stashAs==(name or false) then return end stashAs=name or false for _,d in stashed do pcall(function() d.Parent=school end) end table.clear(stashed)

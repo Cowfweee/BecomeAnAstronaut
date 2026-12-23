@@ -218,3 +218,10 @@ Studio's view works again (the window had been minimized). Checked with screensh
 - Two leftover test models (`Gen Speed Kid/Adult`) moved out of the world into `ServerStorage.Unused`.
 - Looked fine: rifle range layout and signs, the lair (cliffs, ledges, keys on shelves), Mateo's head and KEYS shirt, the briefing room.
 - Not changed: the JET FUEL truck parked beside the range (south of the lanes, out of the line of fire, refuelling the jet). The Albatross rooms are hard to frame from outside the spinning ring and weren't re-checked beyond agent D's walk test.
+
+## Jupiter "two suns" fix (2026-12-22)
+- Cause 1: the globe pieces used Sand, a bumpy material that reads the mesh's tangents. Those run wrong across the painted sphere and lit a dark stripe down one side with a sunlit patch beyond it. All planet pieces (Jupiter JH*, Earth EH*, moons) are SmoothPlastic now, in `Planet.build` and in `ReplicatedStorage.Assets`.
+- Cause 2: the title put a flat painted Jupiter picture behind the globe for its glow, and its edge peeked out. It is gone; the title uses the same halo as the missions.
+- The halo (`Planet.halo`, used by `F.halo`) now tilts with the planet and fades on the night side, so the glow only shows where the sun is.
+- Checked on screen: the title, and Jupiter from the spacewalk at close range and from the ship. Europa's own beat wasn't played through, but it uses the same code.
+- Also moved `Workspace.E_test` (an unused test copy of the Albatross overlapping the real one) to `ServerStorage.Unused`.
