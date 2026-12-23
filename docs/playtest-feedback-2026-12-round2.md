@@ -205,3 +205,16 @@ Still open:
 - F and G: landing craft rebuild, spires that repeat, the blue seam between
   rock materials, the boarding ramp route, storm swirl and dogfight
   collisions unseen.
+
+## On-screen check (2026-12-22)
+
+Studio's view works again (the window had been minimized). Checked with screenshots and a stage-34 playtest:
+
+- **Fixed: invisible heads.** 43 NPCs whose heads had been swapped (Joe, Jynxzi and Speed in every version, plus range, drill and crew NPCs) had their new heads left at Transparency 1, so only their hair showed. All visible again, with ordinary faces.
+- **Fixed: key monster faces.** The re-textured key looked like dirty stone and showed no meme face. Keys are back to the gold texture, and every key monster now carries Mateo's realistic generated head (`Faces.MateoHead`, welded in `H.add` in Under). Seen in the stage-34 fight.
+- **Fixed: Mateo's arms** were lighter than his head; now the same skin tone.
+- **Fixed: carrier wings overlapping** in the stage-34 flight: the two keys holding Case are spaced wider and tilted outward.
+- Invisible Boundary walls (79) no longer block ray queries where that's possible. The one on the rifle range firing line doesn't affect hits (targets use plane maths), it only stops walking downrange.
+- Two leftover test models (`Gen Speed Kid/Adult`) moved out of the world into `ServerStorage.Unused`.
+- Looked fine: rifle range layout and signs, the lair (cliffs, ledges, keys on shelves), Mateo's head and KEYS shirt, the briefing room.
+- Not changed: the JET FUEL truck parked beside the range (south of the lanes, out of the line of fire, refuelling the jet). The Albatross rooms are hard to frame from outside the spinning ring and weren't re-checked beyond agent D's walk test.
