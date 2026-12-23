@@ -7,7 +7,7 @@ Read this file in full, then your section of
 
 ## The place
 - Roblox Studio is open with the game (Team Create). Studio id
-  `ff59f908-1cf9-44e4-91aa-6c7b8ab4bcec`. Call `list_roblox_studios` if that
+  `9e4996a9-c5a9-41d8-98ee-06f32b5dacd0`. Call `list_roblox_studios` if that
   id stops working.
 - Before Roblox work, load the Studio skills and best practices that fit
   (`list_roblox_skills`, `get_roblox_skill`, `get_best_practices`).
@@ -87,3 +87,12 @@ and that many requests were skipped. So:
 List every item of your section with done / partly / not done, how you
 checked it, and what is left. Be honest: an item reported done that isn't done
 is worse than one reported not done.
+
+## Update (19:10): new Studio id, tighter budget
+- Studio was reopened. The id is now `9e4996a9-c5a9-41d8-98ee-06f32b5dacd0`.
+- Usage is limited: about half the budget is left for all agents together.
+  Work in order of what a player notices most. Make each fix clearly better,
+  then move on; don't keep polishing. Keep screenshots small (one per check)
+  and avoid reading whole scripts. Aim to finish within about 90 minutes.
+- If `.viewport-lock` was left over from before the restart (made 19:00), it
+  is stale: the coordinator removed it.

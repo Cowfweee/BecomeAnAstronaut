@@ -181,3 +181,27 @@ blocks.
 - The fire looks bad. The little Sparrows look bad (D's model).
 - Jupiter seems lit by two light sources here too.
 - Ending card "Home, Earth, the day you land": drop it.
+
+## Status after the agent pass (2026-12-22 evening)
+
+Five agents worked on areas A, B, C, D and G (E and F were stopped for
+usage; G took F's most visible items, D took E's title and lighting items).
+Each agent's notes, with every world change, script change and per-item
+status, are in `docs/notes/`. Studio's 3D view stopped drawing at about
+19:30, so much of the later work was checked by query or playtest log only and
+still needs a look on screen.
+
+Still open:
+- A: monkey bar towers not rotated; check the goose direction, posters,
+  compass (turned 180 degrees; may need 90) and crawl charges on screen.
+- B: adult bullies' and crowd's block clothing; pilots' detached arms; check
+  Mateo's final texture, the key faces and Joe's ragdoll on screen.
+- C: fuel truck, control tower, flight map terrain square, suit-room light
+  bars, more detailed targets; Jupiter still uses the old rifle (swap steps in
+  `docs/notes/C-stage4.md`); the range round was not played through.
+- D: solar panels unfolding, exposed engine, Earth's look, docking rework,
+  outside airlock, new Sparrow model, side rooms off the ring.
+- E (not worked): spacewalk, Europa, Jupiter's two-sun lighting.
+- F and G: landing craft rebuild, spires that repeat, the blue seam between
+  rock materials, the boarding ramp route, storm swirl and dogfight
+  collisions unseen.

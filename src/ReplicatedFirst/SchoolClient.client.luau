@@ -128,7 +128,7 @@ end)
 local CAS=game:GetService("ContextActionService")
 local UIS=game:GetService("UserInputService")
 local WALK_SPEED,SPRINT,CROUCH,WET=16,22,8,9
-local frozen,slideT,slideDir=false,0,Vector3.new(0,0,-1)
+local frozen,slideT,slideDir=false,0,Vector3.new(0,0,-1) local barLand=0
 local low,wasLow=false,false
 local function want(n) return player:GetAttribute(n)==true end
 local function bindHold(name,attr,title,pos,...)
@@ -213,7 +213,7 @@ Run.PreSimulation:Connect(function(dt)
 	local wet=false soaked=false for _,z in waters do local q=z.CFrame:PointToObjectSpace(r.Position) if math.abs(q.X)<z.Size.X/2 and math.abs(q.Z)<z.Size.Z/2 and r.Position.Y-h.HipHeight-1<.6 then wet=true soaked=true end end
 	-- sprint winds up over a few steps instead of snapping
 	run_+=((want("WantSprint") and moving and SPRINT or WALK_SPEED)-run_)*math.min(1,dt*9)
-	local sp if frozen then sp=0 elseif slideT>0 then sp=slideV elseif low then sp=CROUCH elseif wet then sp=WET else sp=run_ end
+	local sp if frozen then sp=0 elseif os.clock()<barLand then sp=5 elseif slideT>0 then sp=slideV elseif low then sp=CROUCH elseif wet then sp=WET else sp=run_ end
 	h.WalkSpeed=heavy and sp*.8 or sp h.JumpHeight=(low and gap) and 0 or rig and rig:GetAttribute("Jump") or 7.2
 	local tall=(c:GetAttribute("StandingHip") or hip0)*(slideT>0 and .3 or low and .55 or 1) h.HipHeight+=(tall-h.HipHeight)*math.min(1,dt*18)
 	local mv=0 if hold then mv=hold.g.kind=="bars" and math.abs(h.MoveDirection:Dot(hold.g.dir)) or 0 ph+=dt*8*mv elseif low then mv=math.clamp(flat/6,0,1) ph+=flat*dt*1.35 end
@@ -274,8 +274,8 @@ end)
 local grabs={} for _,p in Tags:GetTagged("Grab") do local a,b=p:GetAttribute("A"),p:GetAttribute("B") grabs[#grabs+1]={a=a,b=b,dir=(b-a).Unit,len=(b-a).Magnitude,kind=p:GetAttribute("Kind")} end
 local ARM,REACH,letGo=3.4,3.4,0
 local zipHandle=school.Playground:FindFirstChild("Zip handle") local zipBase=zipHandle and zipHandle:GetPivot()
-local function release(v) local g=hold hold=nil letGo=os.clock() local _,h,r=parts() if r then r.Anchored=false r.AssemblyLinearVelocity=v h:ChangeState(Enum.HumanoidStateType.Freefall) end if g and g.g.kind=="zip" and zipHandle then task.delay(1.2,function() if not hold then zipHandle:PivotTo(zipBase) end end) end end
-UIS.JumpRequest:Connect(function() if hold and hold.g.kind=="bars" and os.clock()-hold.t0>.25 and not busy then local _,h=parts() release(h.MoveDirection*14+Vector3.new(0,42,0)) end end)
+local function release(v) local g=hold hold=nil letGo=os.clock() if g and g.g.kind=="bars" then barLand=os.clock()+.5 end local _,h,r=parts() if r then r.Anchored=false r.AssemblyLinearVelocity=v h:ChangeState(Enum.HumanoidStateType.Freefall) end if g and g.g.kind=="zip" and zipHandle then task.delay(1.2,function() if not hold then zipHandle:PivotTo(zipBase) end end) end end
+UIS.JumpRequest:Connect(function() if hold and hold.g.kind=="bars" and os.clock()-hold.t0>.25 and not busy then local _,h=parts() release(h.MoveDirection*8+Vector3.new(0,30,0)) end end)
 Run.PreSimulation:Connect(function(dt)
 	local c,h,r=parts() if not r or busy then return end
 	if not hold then
@@ -293,7 +293,7 @@ Run.PreSimulation:Connect(function(dt)
 	local sway=g.kind=="bars" and math.sin(hold.s*1.9)*.12 or 0
 	r.CFrame=CFrame.lookAt(q-Vector3.new(0,ARM,0),q-Vector3.new(0,ARM,0)+flat)*CFrame.Angles(g.kind=="zip" and .25 or 0,0,sway)
 	if g.kind=="zip" and zipHandle then zipHandle:PivotTo(zipBase+(q-(g.a+g.dir*g.len*.03))) end
-	if hold.s>=g.len-.2 then release(flat*(g.kind=="zip" and 9 or 13)+Vector3.new(0,g.kind=="zip" and 4 or 34,0)) elseif hold.s<=0 then release(-flat*12+Vector3.new(0,20,0)) end
+	if hold.s>=g.len-.2 then release(flat*(g.kind=="zip" and 9 or 5)+Vector3.new(0,g.kind=="zip" and 4 or 18,0)) elseif hold.s<=0 then release(-flat*12+Vector3.new(0,20,0)) end
 end)
 ---------------------------------------------------------------- travelling saws and the tyre swing
 -- the tyre and the lumber do not just reset you: they knock you flying first
@@ -361,7 +361,8 @@ local function hint(k,list,secs) if not hinted[k] then hinted[k]=true chips(list
 ---------------------------------------------------------------- speech bubbles, people who talk, things to poke
 local function say(head,text,secs,loud)
 	local old=head:FindFirstChild("Shout") if old then old:Destroy() end
-	local g=Instance.new("BillboardGui") g.Name="Shout" g.Size=UDim2.fromScale(7.2,1.8) g.StudsOffsetWorldSpace=Vector3.new(0,2.4,0) g.MaxDistance=110 g.AlwaysOnTop=loud==true g.Parent=head
+	local g=Instance.new("BillboardGui") g.Name="Shout" g.Size=UDim2.fromScale(7.2,1.8) g.StudsOffsetWorldSpace=Vector3.new(0,2.4,0) g.MaxDistance=110 g.AlwaysOnTop=true g.Parent=head
+	do local who=head:FindFirstAncestorOfClass("Model") local rp=RaycastParams.new() rp.FilterType=Enum.RaycastFilterType.Exclude local cn cn=Run.RenderStepped:Connect(function() if not g.Parent then cn:Disconnect() return end local top=head.Position+Vector3.new(0,2.4,0) local from=cam.CFrame.Position local list={head} if who and who~=workspace then list[2]=who end if player.Character then list[#list+1]=player.Character end local seen=true for _=1,5 do rp.FilterDescendantsInstances=list local hit=workspace:Raycast(from,top-from,rp) if not hit then break end if hit.Instance.Transparency<.4 and hit.Instance.LocalTransparencyModifier<.4 then seen=false break end list[#list+1]=hit.Instance end g.Enabled=seen end) end -- drawn over everything so it never cuts into a wall, and hidden while a wall is between you and the speaker
 	local f=Instance.new("TextLabel") f.Size=UDim2.fromScale(1,1) f.BackgroundColor3=Color3.new(1,1,1) f.TextColor3=Color3.fromRGB(28,30,36) f.Font=Enum.Font.GothamBold f.TextScaled=true f.TextWrapped=true f.Text=text f.Parent=g
 	local u=Instance.new("UICorner") u.CornerRadius=UDim.new(.3,0) u.Parent=f local p=Instance.new("UIPadding") p.PaddingLeft=UDim.new(.06,0) p.PaddingRight=UDim.new(.06,0) p.PaddingTop=UDim.new(.1,0) p.PaddingBottom=UDim.new(.1,0) p.Parent=f
 	task.delay(secs,function() g:Destroy() end)
@@ -458,26 +459,35 @@ do
 		-- charges in the dirt: the ring lights, then it goes
 		local blasts,was,CY=Tags:GetTagged("Blast"),{},3.8
 		if #blasts>0 then local boom=mkui("Sound",{SoundId="rbxassetid://82046954033195",Volume=.42},game:GetService("SoundService")) local function crater(p) local at=mkui("Attachment",{WorldPosition=p},workspace.Terrain) local function em(o,n) local e=mkui("ParticleEmitter",o,at) e.Enabled=false e:Emit(n) end em({Texture="rbxasset://textures/particles/smoke_main.dds",Color=ColorSequence.new(GA(96,74,52)),Size=NumberSequence.new(1.1,.3),Lifetime=NumberRange.new(.7,1.3),Speed=NumberRange.new(26,48),SpreadAngle=Vector2.new(24,24),Acceleration=Vector3.new(0,-70,0),Rotation=NumberRange.new(0,360),LightInfluence=1},34) em({Texture="rbxasset://textures/particles/smoke_main.dds",Color=ColorSequence.new(GA(120,100,78),GA(150,136,116)),Size=NumberSequence.new(2.4,8),Transparency=NumberSequence.new(.25,1),Lifetime=NumberRange.new(.9,1.7),Speed=NumberRange.new(8,20),SpreadAngle=Vector2.new(30,30),Drag=3,LightInfluence=1},14) em({Color=ColorSequence.new(GA(255,220,150),GA(255,120,40)),Size=NumberSequence.new(4.6,1),Transparency=NumberSequence.new(0,1),Lifetime=NumberRange.new(.08,.16),Speed=NumberRange.new(2,8),LightEmission=1},8) local l=mkui("PointLight",{Color=GA(255,170,90),Brightness=6,Range=26},at) Tween:Create(l,TweenInfo.new(.3),{Brightness=0}):Play() Debris:AddItem(at,2) end Run.Heartbeat:Connect(function() local _,_,r=parts() if not r or (r.Position-blasts[1].Position).Magnitude>90 or stage()>=18 then for _,s in blasts do s.Transparency=1 end return end local now=workspace:GetServerTimeNow()
-			for _,s in blasts do local u=(now/CY+s:GetAttribute("Phase"))%1 local warn=u>.68 s.Transparency=warn and .3+.35*math.abs(math.sin(u*70)) or .92
+			for _,s in blasts do local u=(now/CY+s:GetAttribute("Phase"))%1 local warn=u>.68 s.Transparency=warn and .3+.35*math.abs(math.sin(u*70)) or .92 local lp=s:FindFirstChild("Lamp",true) if lp then lp.Transparency=warn and (math.sin(u*90)>0 and 0 or .8) or (math.sin(now*3+s.Position.X)>.6 and .2 or .75) end
 				if was[s] and was[s]>.9 and u<.1 then local p=s.Position crater(p) if (p-r.Position).Magnitude<70 then boom.Volume=math.clamp(.5-(p-r.Position).Magnitude/160,.08,.5) boom.PlaybackSpeed=.92+rng:NextNumber()*.16 boom:Play() end local d=r.Position-p if Vector3.new(d.X,0,d.Z).Magnitude<3.5 and not busy then chips({"BOOM","Crawl away when the ring lights"},3) task.spawn(reset,GA(242,118,46)) end end was[s]=u end end) end
 	end
 	------------------------------------------------ the timed run: the three of them take the road, you take the course
-	do local zone_=Tags:GetTagged("TimedRun")[1] local rivals=Tags:GetTagged("Rival") local sgt=school.People:FindFirstChild("Drill instructor")
+	do local zone_=Tags:GetTagged("TimedRun")[1] local rivals={} for _,m in Tags:GetTagged("Rival") do if m:IsDescendantOf(school) then rivals[#rivals+1]=m end end local sgt=school.People:FindFirstChild("Drill instructor")
 		if zone_ and #rivals==3 then table.sort(rivals,function(a,b) return a:GetAttribute("Lane")<b:GetAttribute("Lane") end)
 			local TIME={21.8,23,24.4} local LIMIT=60 local lost=0 local at_={0,0,0} local z1,z2=zone_.Position.Z+zone_.Size.Z/2,zone_.Position.Z-zone_.Size.Z/2 local X=zone_.Position.X
 			local base,walk={},{} for i,m in rivals do base[i]=m:GetPivot() end
+			-- they run one lap of the track round the course, at a proper running pace
+			local TCX,TR,TZN,TZS=2200,22.8,-480,-664 local TL1=TZN-TZS local TLEN=2*TL1+2*math.pi*TR
+			local function TRACK(u,i,y) local s=math.clamp(u,0,1)*TLEN local rr=TR+(i-2)*1.6
+				if s<TL1 then return Vector3.new(TCX-rr,y,TZN-s),Vector3.new(0,0,-1) end s-=TL1
+				if s<math.pi*TR then local a=s/TR return Vector3.new(TCX-rr*math.cos(a),y,TZS-rr*math.sin(a)),Vector3.new(math.sin(a),0,-math.cos(a)) end s-=math.pi*TR
+				if s<TL1 then return Vector3.new(TCX+rr,y,TZS+s),Vector3.new(0,0,1) end s-=TL1
+				local a=s/TR return Vector3.new(TCX+rr*math.cos(a),y,TZN+rr*math.sin(a)),Vector3.new(-math.sin(a),0,math.cos(a)) end
+			local tags={} for i,m in rivals do local bb=mkui("BillboardGui",{Size=UDim2.fromOffset(140,34),StudsOffsetWorldSpace=Vector3.new(0,4.4,0),AlwaysOnTop=true,MaxDistance=140,Enabled=false,Adornee=m.PrimaryPart or m:FindFirstChildWhichIsA("BasePart",true)},gui) UI.title(bb,({"JOE","JYNXZI","SPEED"})[i],24,nil,{AnchorPoint=Vector2.new(.5,.5),Position=UDim2.fromScale(.5,.5)}) tags[i]=bb end
 			local box=mkui("Frame",{AnchorPoint=Vector2.new(.5,0),Position=UDim2.new(.5,0,0,52),Size=UDim2.fromOffset(560,104),BackgroundTransparency=1,Visible=false},gui) fit(box,1150,.55,1.1)
 			local clock=UI.title(box,"0.0",44,nil,{AnchorPoint=Vector2.new(.5,0),Position=UDim2.fromScale(.5,0)}) local yell=UI.type(box,"",18,{AnchorPoint=Vector2.new(.5,0),Position=UDim2.new(.5,0,0,78)})
 			local bar=corner(mkui("Frame",{AnchorPoint=Vector2.new(.5,0),Position=UDim2.new(.5,0,0,60),Size=UDim2.fromOffset(420,6),BackgroundColor3=Color3.new(1,1,1),BackgroundTransparency=.35,BorderSizePixel=0},box),3) local dots={} for i,c in {GA(224,74,60),GA(224,74,60),GA(224,74,60),GA(255,214,96)} do dots[i]=corner(mkui("Frame",{AnchorPoint=Vector2.new(.5,.5),Position=UDim2.fromScale(0,.5),Size=UDim2.fromOffset(i==4 and 22 or 15,i==4 and 22 or 15),BackgroundColor3=c,BorderSizePixel=0,ZIndex=i},bar),11) mkui("UIStroke",{Thickness=2,Color=GA(27,34,66)},dots[i]) end
+			for i,n in {"JOE","JYNXZI","SPEED","YOU"} do UI.type(dots[i],n,i==4 and 16 or 13,{AnchorPoint=Vector2.new(.5,i==4 and 0 or 1),Position=i==4 and UDim2.new(.5,0,1,3) or UDim2.new(.5,0,0,-3),TextColor3=i==4 and GA(255,214,96) or Color3.new(1,1,1),ZIndex=6}) end
 			local YELL={"MOVE! MOVE! MY GRANDMOTHER IS FASTER AND SHE'S A STATUE!","THEY'RE ON THE ROAD AND THEY'RE STILL BEATING YOU!","PICK YOUR FEET UP! THAT MUD IS NOT YOUR FRIEND!","DO YOU THINK JUPITER WAITS? IT DOES NOT WAIT!","HANDS! USE YOUR HANDS! THAT'S WHAT THE BARS ARE FOR!","I HAVE SEEN FURNITURE MOVE QUICKER!","IF YOU'VE GOT BREATH TO CRY YOU'VE GOT BREATH TO RUN!"} local yn,nextY=0,0
 			local on,t0=false,0 local function home() on=false box.Visible=false for i,m in rivals do if walk[i] then walk[i]:Stop(.1) end m:PivotTo(base[i]) end end
-			Run.Heartbeat:Connect(function(dt) local _,_,r=parts() if not r then return end local p=r.Position local ins=inBox(zone_,p)
-				if not on then if ins and stage()==16 and not busy and not inMenu() and p.Z<z1-1 then on=true t0=os.clock() at_={0,0,0} box.Visible=true yn+=1 yell.Text=YELL[(yn-1)%#YELL+1] nextY=t0+6 for i,m in rivals do walk[i]=walk[i] or animate(m,"http://www.roblox.com/asset/?id=507767714") if walk[i] then walk[i]:Play(.1,1,1.15) end end end return end
+			Run.Heartbeat:Connect(function(dt) local st16=stage()==16 and not inMenu() for _,t in tags do if t.Enabled~=st16 then t.Enabled=st16 end end local _,_,r=parts() if not r then return end local p=r.Position local ins=inBox(zone_,p)
+				if not on then if ins and stage()==16 and not busy and not inMenu() and p.Z<z1-1 then on=true t0=os.clock() at_={0,0,0} box.Visible=true yn+=1 yell.Text=YELL[(yn-1)%#YELL+1] nextY=t0+6 for i,m in rivals do walk[i]=walk[i] or animate(m,"http://www.roblox.com/asset/?id=507767714") if walk[i] then walk[i]:Play(.1,1,1.45) end end end return end
 				if inMenu() or p.Z>z1+3 then home() return end
 				if stage()>=17 then on=false lost=0 yell.Text="HMPH. ACCEPTABLE. NOW GET DOWN IN THAT DIRT!" clock.Text=("%.1f"):format(os.clock()-t0) if sgt then say(sgt.Head,"HMPH. ACCEPTABLE.",4) end task.delay(3.4,function() if not on then home() end end) return end
 				local t=os.clock()-t0 local left=LIMIT-t local me_=math.clamp((z1-p.Z)/(z1-z2),0,1) local lead=me_-at_[1] clock.Text=("%.1f"):format(t) clock.TextColor3=lead<0 and GA(255,110,90) or Color3.new(1,1,1)
 				if os.clock()>nextY then nextY=os.clock()+6 yn+=1 yell.Text=at_[1]>.84 and "THEY CAN SEE THE FINISH! CAN YOU?!" or YELL[(yn-1)%#YELL+1] if sgt and (sgt.Head.Position-p).Magnitude<70 then say(sgt.Head,"MOVE!",1.6) end end
-				for i,m in rivals do local k=me_-at_[i] local pace=(k<-.22 and .86 or 1)*(1-math.min(.24,math.max(0,lost-1)*.06))+math.sin(t*.9+i*2)*.06 at_[i]=math.min(1,at_[i]+dt*pace/TIME[i]) local u=at_[i] dots[i].Position=UDim2.fromScale(u,.5) local z=z1+6+(z2-z1-6)*u m:PivotTo(CFrame.new(X-23.7,base[i].Position.Y,z+(i-1)*2.6)) end dots[4].Position=UDim2.fromScale(math.clamp((z1-p.Z)/(z1-z2),0,1),.5)
+				for i,m in rivals do local k=me_-at_[i] local pace=(k<-.22 and .86 or 1)*(1-math.min(.24,math.max(0,lost-1)*.06))+math.sin(t*.9+i*2)*.06 at_[i]=math.min(1,at_[i]+dt*pace/TIME[i]) local u=at_[i] dots[i].Position=UDim2.fromScale(u,.5) local tp,td=TRACK(u,i,base[i].Position.Y) m:PivotTo(CFrame.lookAt(tp,tp+td)) end dots[4].Position=UDim2.fromScale(math.clamp((z1-p.Z)/(z1-z2),0,1),.5)
 				if (left<=0 or at_[1]>=1) and not busy then yell.Text="TOO SLOW! BACK TO THE START!" lost+=1 chips({"TOO SLOW","Beat them to the wire"},4) home() task.spawn(reset) end end)
 		end
 	end
@@ -507,7 +517,7 @@ do
 					local ps={{bitOf(Vector3.new(15,15,15),c_,nil,Enum.PartType.Ball),CFrame.new()},{bitOf(Vector3.new(2.4,2.4,2.4),GA(60,62,68)),CFrame.new(0,-15,0)},{bitOf(Vector3.new(.2,7,.2),GA(230,228,220)),CFrame.new(0,-11,0)},{bitOf(Vector3.new(15.1,1.6,15.1),GA(27,34,66),nil,Enum.PartType.Ball),CFrame.new(0,0,0)}} ps[4][1]:Destroy() ps[4]=nil marks_[#marks_+1]={p=p,r=13,ps=ps,col=c_,n=i} end
 				local src=RS.Assets:FindFirstChild("Drone") for i,q in {{4,120,1},{8,150,-1},{11,130,1}} do local c_=COURSE[q[1]] if src then local p=src:Clone() p.Size*=8 p.Anchored=true p.CanCollide=false p.CanQuery=false p.CanTouch=false p.Parent=TG marks_[#marks_+1]={c=ORG+Vector3.new(c_[1],c_[2]+26,c_[3]),R=q[2],w=q[3]*.62,p=Vector3.zero,r=13,ps={{p,CFrame.Angles(0,math.pi,0)}},col=GA(255,150,60),n=i} end end
 				-- your own aircraft: body, glass, two flames, wing-tip vapour
-				local JM=FL.mesh("Raptor",9.2,workspace) local body=JM.p for _,d in JM.p:GetDescendants() do if d:IsA("BasePart") and d.Name:find("glass") then d.Transparency=.5 end end local PI_=FL.pilot(workspace,.74) local flames={FL.plume(workspace,1.35),FL.plume(workspace,1.35)}
+				local JM=FL.mesh("Raptor",9.2,workspace) local body=JM.p for _,d in JM.p:GetDescendants() do if d:IsA("BasePart") and d.Name:find("glass") then d.Transparency=.5 end end local PI_=FL.pilot(workspace,.74) local flames={FL.plume(workspace,1.35),FL.plume(workspace,1.35)} local nz={} for _,s_ in {-1,1} do for j,q in {{1.1,2.1,Enum.Material.Metal,GA(52,55,60),26.45},{.5,2.35,Enum.Material.Metal,GA(78,82,88),25.95},{.08,1.55,Enum.Material.Neon,GA(255,150,70),26.98}} do local n_=Instance.new("Part") n_.Name="Engine nozzle" n_.Shape=Enum.PartType.Cylinder n_.Size=Vector3.new(q[1],q[2],q[2]) n_.Material=q[3] n_.Color=q[4] n_.CanCollide=false n_.CanQuery=false n_.CanTouch=false n_.Massless=true n_.CastShadow=false local w_=Instance.new("Weld") w_.Part0=body w_.Part1=n_ w_.C0=JM.rel:Inverse()*CFrame.new(s_*3,.45,q[5])*CFrame.Angles(0,math.pi/2,0) w_.Parent=n_ n_.Parent=body nz[#nz+1]=n_ end end
 				local rel=JM.rel:Inverse() local trails={} for _,s in {-1,1} do local a0=mkui("Attachment",{CFrame=rel*CFrame.new(s*20,.7,12)},body) local a1=mkui("Attachment",{CFrame=rel*CFrame.new(s*19.4,.7,12)},body) trails[#trails+1]=mkui("Trail",{Attachment0=a0,Attachment1=a1,Lifetime=.9,Transparency=NumberSequence.new(.35,1),Color=ColorSequence.new(Color3.new(1,1,1)),LightInfluence=.6,FaceCamera=true,Enabled=false},body) end
 				sJet.TimePosition=0 sJet.Volume=0 sJet:Play()
 				local ov=mkui("ScreenGui",{Name="Flight",IgnoreGuiInset=true,DisplayOrder=55,ResetOnSpawn=false},gui.Parent) local sc=math.clamp(cam.ViewportSize.X/1100,.55,1.35)
@@ -539,7 +549,7 @@ do
 						local tdx=ORG.X-440 local room=pos.X-(ORG.X-880) if hh>.05 then local run=math.max(40,pos.X-tdx) local gs=hh>6 and -math.atan2(hh,run) or -.05 pitch+=(math.clamp(gs,-.55,.05)-pitch)*math.min(1,dt*5) spd+=(88-spd)*math.min(1,dt*2.2) else if not down_ then down_=true shake=.7 sRing.PlaybackSpeed=.5 sRing:Play() for _,s in {-1,1} do burst((CFrame.new(pos)*CFrame.Angles(0,yaw,0)*CFrame.new(s*5,-GROUND+.4,4)).Position,GA(214,214,220)) end end pitch=0 pos=Vector3.new(pos.X,pos.Y,pos.Z+(RWZ-pos.Z)*math.min(1,dt*.8)) spd=math.max(0,spd-math.max(26,spd*spd/(2*math.max(20,room)))*dt) end end roll+=(vy*1.05-roll)*math.min(1,dt*4)
 					local rot=CFrame.Angles(0,yaw,0)*CFrame.Angles(pitch,0,0) local step=rot.LookVector*spd*dt local old=pos pos+=step local onway=math.abs(pos.Z-(ORG.Z-312))<27 and pos.X>ORG.X-950 and pos.X<ORG.X-60 if onway and pos.Y<GROUND then pos=Vector3.new(pos.X,GROUND,pos.Z) pitch=math.max(pitch,0) end if pos.Y>460 then pos=Vector3.new(pos.X,460,pos.Z) pitch=math.min(pitch,0) end
 					if pos.Y<GROUND+1 then roll*=.8 elseif lift==0 then lift=os.clock() end
-					local cf=CFrame.new(pos)*rot*CFrame.Angles(0,0,roll) JM.put(cf) PI_.put(cf*CFrame.new(0,2.5,-12.2)) for i_,q in flames do q.put(cf*CFrame.new(i_==1 and -3 or 3,.45,25.6)) q.set(.45+.4*math.clamp(spd/150,0,1)+burn*.75,burn,24) end
+					local cf=CFrame.new(pos)*rot*CFrame.Angles(0,0,roll) JM.put(cf) PI_.put(cf*CFrame.new(0,2.5,-12.2)) for i_,q in flames do q.put(cf*CFrame.new(i_==1 and -3 or 3,.45,27.05)) q.set(.45+.4*math.clamp(spd/150,0,1)+burn*.75,burn,24) end
 					-- gun: two streams that meet well ahead, and a little help if you are nearly on it
 					if not land and os.clock()>nextShot and grip>.75 and (UIS:IsMouseButtonPressed(Enum.UserInputType.MouseButton1) or touchG or UIS:IsKeyDown(Enum.KeyCode.F) or UIS:IsKeyDown(Enum.KeyCode.ButtonR1)) then nextShot=os.clock()+.07 side_=-side_ local o=(cf*CFrame.new(side_*3.4,.6,-12)).Position local aim=pos+rot.LookVector*700 local bd=.21 for _,m in marks_ do if not m.dead then local dv=m.p-pos local L=dv.Magnitude local a=math.acos(math.clamp(dv.Unit:Dot(rot.LookVector),-1,1)) if L<900 and a<bd then bd=a aim=m.p+(m.v or Vector3.zero)*(L/1100) end end end local p=bitOf(Vector3.new(.5,.5,13),GA(255,206,110),Enum.Material.Neon) shots[#shots+1]={p=p,o=o,v=(aim-o).Unit*1100,t=0} sGun.PlaybackSpeed=.8+rng:NextNumber()*.08 sGun:Play() shake=math.max(shake,.1) end
 					for i_=#shots,1,-1 do local b=shots[i_] local old_=b.o b.o+=b.v*dt b.t+=dt b.p.CFrame=CFrame.lookAt(b.o,b.o+b.v) local gone=b.t>1.1 for _,m in marks_ do if not m.dead and not gone then local ab=b.o-old_ local k=math.clamp((m.p-old_):Dot(ab)/ab:Dot(ab),0,1) if (old_+ab*k-m.p).Magnitude<m.r then gone=true m.dead=true kills+=1 burst(m.p,m.col) mkui("Explosion",{BlastPressure=0,BlastRadius=0,Position=m.p},workspace) for _,k_ in m.ps do k_[1].Transparency=1 end sPop.PlaybackSpeed=1.2+rng:NextNumber()*.3 sPop:Play() end end end if gone then b.p:Destroy() table.remove(shots,i_) end end
@@ -556,8 +566,8 @@ do
 					if lift>0 and os.clock()-lift>10 then tip.Position+=UDim2.fromOffset(0,dt*130) end
 					if land then mark.Visible=false tip.Visible=false if spd<7 or os.clock()-land>12 then done="ok" end elseif i>#rings then if kills<math.min(3,#marks_) then done="targets" else land=os.clock() end elseif miss>=MISS then done="miss" elseif os.clock()>grace and (pos.Y<gy+3 or pos.Y<-12 or (not onway or pos.Y>GROUND+3) and workspace:Raycast(old,step+rot.LookVector*8,rp)) then boom=true elseif (pos-rings[i].p).Magnitude>2600 then boom=true elseif os.clock()-tStart>260 then done="miss" end end)
 				while not done and not inMenu() do task.wait() if boom then -- punched out: back to the last ring you made, one miss lighter
-					burst(pos,GA(255,160,70)) mkui("Explosion",{BlastPressure=0,BlastRadius=0,Position=pos},workspace) sBoom:Play() JM.hide(true) PI_.hide(true) for _,q in flames do q.hide(true) end task.wait(.9) miss+=1 if miss>=MISS then done="crash" break end
-					Tween:Create(black,TweenInfo.new(.25),{BackgroundTransparency=0}):Play() task.wait(.3) restart(i-1) JM.hide(false) PI_.hide(false) for _,q in flames do q.hide(false) end for _,t in trails do t:Clear() end lift=0 grace=os.clock()+2.2 boom=false Tween:Create(black,TweenInfo.new(.3),{BackgroundTransparency=1}):Play() end end
+					burst(pos,GA(255,160,70)) mkui("Explosion",{BlastPressure=0,BlastRadius=0,Position=pos},workspace) sBoom:Play() JM.hide(true) PI_.hide(true) for _,x in nz do x.LocalTransparencyModifier=1 end for _,q in flames do q.hide(true) end task.wait(.9) miss+=1 if miss>=MISS then done="crash" break end
+					Tween:Create(black,TweenInfo.new(.25),{BackgroundTransparency=0}):Play() task.wait(.3) restart(i-1) JM.hide(false) PI_.hide(false) for _,x in nz do x.LocalTransparencyModifier=0 end for _,q in flames do q.hide(false) end for _,t in trails do t:Clear() end lift=0 grace=os.clock()+2.2 boom=false Tween:Create(black,TweenInfo.new(.3),{BackgroundTransparency=1}):Play() end end
 				local how=done Run:UnbindFromRenderStep("Flight") Tween:Create(sJet,TweenInfo.new(.8),{Volume=0}):Play() task.delay(.9,function() if not flying then sJet:Stop() end end)
 				Tween:Create(black,TweenInfo.new(.35),{BackgroundTransparency=0}):Play() task.wait(.4) for _,k in rings do k.m:Destroy() end TG:Destroy() JM.p:Destroy() PI_.gone() for _,q in flames do q.gone() end ov:Destroy() for _,d in jet:GetDescendants() do if d:IsA("BasePart") then d.LocalTransparencyModifier=0 end end
 				c,h,r=parts() if r then r.Anchored=false end frozen=false flying=false if not inMenu() then cam.CameraType=Enum.CameraType.Custom cam.FieldOfView=70 if r then local at=how=="ok" and Vector3.new(0,3.2,-322) or Vector3.new(-54,3.2,-296) c:PivotTo(CFrame.new(ORG+at)) cam.CFrame=CFrame.lookAt(r.Position+Vector3.new(0,5,12),r.Position+Vector3.new(0,1.5,0)) end end Tween:Create(black,TweenInfo.new(.4),{BackgroundTransparency=1}):Play()
@@ -645,7 +655,11 @@ do
 			task.spawn(function()
 				while task.wait(.4) do
 					if stage()==14 and not inMenu() and near(at,31) then
-						hint("dome",{"FIND JUPITER","Check the chart, then turn the telescope's wheel"},6)
+						hint("dome",{"FIND JUPITER","Step aside to the big wheel by the wall and turn it"},8)
+						local hl=Instance.new("Highlight") hl.FillTransparency=1 hl.OutlineColor=Color3.fromRGB(255,214,96) hl.DepthMode=Enum.HighlightDepthMode.AlwaysOnTop hl.Adornee=crank hl.Parent=crank
+						local bb=Instance.new("BillboardGui") bb.Size=UDim2.fromOffset(220,96) bb.StudsOffsetWorldSpace=Vector3.new(0,4.6,0) bb.AlwaysOnTop=true bb.MaxDistance=80 bb.Adornee=crank.PrimaryPart bb.Parent=crank
+						local tl=UI.title(bb,"TURN THE WHEEL",30,Color3.fromRGB(255,214,96),{AnchorPoint=Vector2.new(.5,0),Position=UDim2.fromScale(.5,0)}) local ar=UI.title(bb,"v",40,Color3.fromRGB(255,214,96),{AnchorPoint=Vector2.new(.5,0),Position=UDim2.new(.5,0,0,40)})
+						task.spawn(function() while not player:GetAttribute("Dome") and stage()<=14 and not inMenu() do local k=.5+.5*math.sin(os.clock()*4) hl.OutlineTransparency=.6*k ar.Position=UDim2.new(.5,0,0,36+k*10) task.wait() end hl:Destroy() bb:Destroy() end)
 						break
 					end
 				end
@@ -682,7 +696,8 @@ do
 			if UI.slew then UI.slew(at.X/W,at.Y/H_) end for _,s in sky do local x,y=(s[2]-at.X)/FOV,(s[3]-at.Y)/FOV local on=math.abs(x)<.85 and math.abs(y)<.85 if s[1].Visible~=on then s[1].Visible=on end if on then s[1].Position=UDim2.fromScale(.5+x,.5+y) end end box.Position=chAt(at) cam.CameraType=Enum.CameraType.Scriptable cam.CFrame=CFrame.new(ta)*CFrame.Angles(0,-math.rad(at.X*.65),0)*CFrame.new(-ta)*tc
 			local near_,nd=nil,2.4 for _,n in names do local d=(n[1]-at).Magnitude if d<nd then near_,nd=n,d end end if near_ and near_[2] then cap.Text=near_[2] held=0 elseif near_ then held+=dt cap.Text=found and "There you are." or "Hold it steady..." if held>1.1 and not found then found=os.clock() UI.tick(2) end else held=0 cap.Text="" end if found and os.clock()-found>3.2 then out=true end end
 		for _,c in cn do c:Disconnect() end frozen=false ov:Destroy() if not inMenu() then cam.CameraType=Enum.CameraType.Custom cam.FieldOfView=70 end if found and UI.slew then UI.slew(J.X/W,J.Y/H_) end if found then player:SetAttribute("Dome",true) q:SetAttribute("Done",true) chips({"JUPITER","Found it. The exit is unlocked."},5) end end
-	do local lit=false local was={} function ACT.stars(q) lit=not lit q.ActionText=lit and "Switch off" or "Switch on" UI.tick(lit and .8 or .6) eachTag("DomeLight",function(l) was[l]=was[l] or l.Brightness Tween:Create(l,TweenInfo.new(1),{Brightness=lit and was[l]*.12 or was[l]}):Play() end) eachTag("DomeStar",function(s) Tween:Create(s,TweenInfo.new(.6+rng:NextNumber()*1.6),{Transparency=lit and rng:NextNumber(0,.35) or 1}):Play() end) task.wait(1.2) end end
+	do local lit=false local was={} function ACT.stars(q) lit=not lit q.ActionText=lit and "Switch off" or "Switch on" UI.tick(lit and .8 or .6) eachTag("DomeLight",function(l) was[l]=was[l] or l.Brightness Tween:Create(l,TweenInfo.new(1),{Brightness=lit and was[l]*.12 or was[l]}):Play() end) eachTag("DomeStar",function(s) Tween:Create(s,TweenInfo.new(.6+rng:NextNumber()*1.6),{Transparency=lit and rng:NextNumber(0,.35) or 1}):Play() end) task.wait(1.2) end
+		for _,q in Tags:GetTagged("Act") do if q:GetAttribute("Act")=="stars" then lit=true q.ActionText="Switch off" q.ObjectText="Star projector" eachTag("DomeLight",function(l) was[l]=l.Brightness l.Brightness=was[l]*.12 end) eachTag("DomeStar",function(s) s.Transparency=rng:NextNumber(0,.35) end) end end end
 	------------------------------------------------ the career fair: things worth queueing for
 	function ACT.wheel(q,part) local m=part.Parent local L=snapOf(m).still or still(m) snapOf(m).still=L local ax,p=part.CFrame.RightVector,part.Position local st=snapOf(m) local a=st.ang or 0 local v=rng:NextNumber(13,19) local last=0 while v>.16 do local dt=Run.RenderStepped:Wait() v*=math.exp(-dt*.62) v-=dt*.25 a+=v*dt about(L,p,ax,a) local k=math.floor(a/(math.pi/4)+.5) if k~=last then last=k UI.tick(1.9) end end st.ang=a%(2*math.pi)
 		local n=math.round(-a/(math.pi/4))%8+1 local R_={{"A PEN","It nearly works"},{"A BIGGER PEN","It does not work"},{"A HAT","One size fits nobody"},{"NOTHING","Everybody else wins something"},{"A STICKER","It says MAYBE"},{"A ROCKET","The rest of it ships separately"},{"LUNCH","Yesterday's"},{"A GOOSE","He's in the car park. He knows your name"}} chips(R_[n],4) task.wait(1) end
@@ -700,7 +715,7 @@ do
 	task.spawn(function() local st=school:WaitForChild("Air station",30) local pv=st and st:FindFirstChild("Wind sock pole") if not pv then return end local top=pv.Position+Vector3.new(0,8.6,0) local ps={} for _,s in st:GetChildren() do if s.Name=="Wind sock" then ps[#ps+1]={s,CFrame.new(top):ToObjectSpace(s.CFrame)} end end while #ps>0 do local t=os.clock() if (workspace.CurrentCamera.CFrame.Position-top).Magnitude<700 then local g=.5+.5*math.sin(t*.23)*math.sin(t*.61+1) local base=CFrame.new(top)*CFrame.Angles(0,math.sin(t*.17)*.6+math.sin(t*1.3)*.08*g,0)*CFrame.Angles(0,0,-(1-g)*1.1) for i,q in ps do q[1].CFrame=base*CFrame.Angles(math.sin(t*6+i)*.05*g,0,math.sin(t*5.3+i*.7)*.04*g)*q[2] end task.wait(1/30) else task.wait(1) end end end)
 	do local n=0 local COL={{GA(224,87,75),GA(160,60,60)},{GA(242,179,61),GA(170,130,60)},{GA(90,200,130),GA(50,150,110)},{GA(190,120,240),GA(100,80,190)},{GA(127,210,242),GA(70,150,190)}} function ACT.poollights(q) n=n%#COL+1 UI.tick(.8+n*.15) local dp=school:FindFirstChild("Dive pool") for _,d in dp and dp:GetDescendants() or {} do if d.Name=="Pool lamp" or d.Name=="Tube light" then Tween:Create(d,TweenInfo.new(.8),{Color=COL[n][1]}):Play() local l=d:FindFirstChildOfClass("PointLight") if l then Tween:Create(l,TweenInfo.new(.8),{Color=COL[n][1]}):Play() end end end workspace.Terrain.WaterColor=COL[n][2] task.wait(.6) end end
 	do local rem=RS:FindFirstChild("SuitUp") local function show() local on=player:GetAttribute("Pack") for _,m in Tags:GetTagged("PackStand") do for _,d in m:GetDescendants() do if d:IsA("BasePart") then d.LocalTransparencyModifier=on and 1 or 0 end end end end
-		player:GetAttributeChangedSignal("Pack"):Connect(show) function ACT.jetpack(q) if player:GetAttribute("Pack") or not rem then return end rem:FireServer("pack") UI.tick(1.4) player:GetAttributeChangedSignal("Pack"):Wait() hint("pack",{"SPACE","Hold it in the air to fly"},8) task.wait(.4) end
+		player:GetAttributeChangedSignal("Pack"):Connect(show) function ACT.jetpack(q) if player:GetAttribute("Pack") or not rem then return end rem:FireServer("pack") UI.tick(1.4) player:GetAttributeChangedSignal("Pack"):Wait() hint("pack",{"SPACE","Hold it in the air to fly","FENCES","Energy fences block the way. Fly round the open end","GREEN CELLS","Fly through one to refill your fuel"},10) task.wait(.4) end
 		task.spawn(function() while task.wait(.25) do for _,q in Tags:GetTagged("Act") do if q:GetAttribute("Act")=="jetpack" then local d=player:GetAttribute("Pack") and 0 or 9 if q.MaxActivationDistance~=d then q.MaxActivationDistance=d end end end end end) end
 	------------------------------------------------ jet pack: hold jump in the air, burn fuel, catch the green cells
 	do local jz=Tags:GetTagged("JetZone")[1] local cells=Tags:GetTagged("FuelCell") if jz then local FULL=2.6 local fuel,seen=FULL,false local jet_,jet2 local snd=mkui("Sound",{SoundId="rbxassetid://77271488206725",Volume=0,Looped=true,PlaybackSpeed=1.5},game:GetService("SoundService")) local off={}
@@ -710,7 +725,7 @@ do
 			local ut=c:FindFirstChild("UpperTorso") or r local noz={} do local pk=c:FindFirstChild("Jet pack") for _,d in pk and pk:GetDescendants() or {} do if d.Name=="Nozzle" then noz[#noz+1]=d end end end if not jet_ or not jet_.Parent or not jet_:IsDescendantOf(c) or (#noz>0 and jet_.Parent.Name~="Nozzle") then if jet_ then jet_:Destroy() end local a=noz[1] or mkui("Attachment",{Name="Pack",Position=Vector3.new(0,-.7,1.1)},ut) jet_=mkui("ParticleEmitter",{Texture="rbxasset://textures/particles/smoke_main.dds",EmissionDirection=Enum.NormalId.Bottom,Color=ColorSequence.new(GA(226,240,255)),LightEmission=.5,Size=NumberSequence.new(.7,1.8),Transparency=NumberSequence.new(.25,1),Lifetime=NumberRange.new(.25,.45),Speed=NumberRange.new(14,20),SpreadAngle=Vector2.new(9,9),Rate=90,Enabled=false},a) if jet2 then jet2:Destroy() jet2=nil end if noz[2] then jet2=jet_:Clone() jet2.Parent=noz[2] end end
 			local v=r.AssemblyLinearVelocity local burn=not ground_ and fuel>0 and not limp and r.Position.Y<44 and v.Y<15 and (UIS:IsKeyDown(Enum.KeyCode.Space) or UIS:IsKeyDown(Enum.KeyCode.ButtonA) or h.Jump) local held=not ground_ and fuel>0 and (UIS:IsKeyDown(Enum.KeyCode.Space) or UIS:IsKeyDown(Enum.KeyCode.ButtonA) or h.Jump)
 			if burn then r.AssemblyLinearVelocity=Vector3.new(v.X,math.min(15,v.Y+88*dt),v.Z) end if held and v.Y<17 then fuel-=dt jet_.Enabled=true if not snd.IsPlaying then snd:Play() end snd.Volume=.14 else jet_.Enabled=false if snd.IsPlaying then snd:Stop() end end
-			for _,k in cells do if off[k] and os.clock()>off[k] then off[k]=nil k.Transparency=.25 end if not off[k] and (k.Position-r.Position).Magnitude<5 then off[k]=os.clock()+5 k.Transparency=1 fuel=FULL UI.tick(1.8) burst(k.Position,GA(150,240,170)) end end
+			for _,k in cells do if off[k] and os.clock()>off[k] then off[k]=nil k.Transparency=.25 for _,x in k:GetChildren() do if x:IsA("BasePart") then x.LocalTransparencyModifier=0 end end end if not off[k] and (k.Position-r.Position).Magnitude<5 then off[k]=os.clock()+5 k.Transparency=1 for _,x in k:GetChildren() do if x:IsA("BasePart") then x.LocalTransparencyModifier=1 end end fuel=FULL UI.tick(1.8) burst(k.Position,GA(150,240,170)) end end
 			if jet2 then jet2.Enabled=jet_.Enabled end f.Size=UDim2.fromScale(1,math.clamp(fuel/FULL,0,1)) f.BackgroundColor3=fuel<.5 and GA(255,110,80) or GA(120,230,150) end) end end
 	------------------------------------------------ suit
 	player:GetAttributeChangedSignal("InMenu"):Connect(function() if not inMenu() then for _,m in Tags:GetTagged("SuitStand") do for _,d in m:GetDescendants() do if d:IsA("BasePart") then d.LocalTransparencyModifier=0 elseif d:IsA("SurfaceGui") then d.Enabled=true end end end end end)
@@ -732,8 +747,8 @@ do
 	PUZZLE[2]=function() local st=modal("ANTENNA","Drag the dials until your green wave sits on the orange one.",520,430) local N=64 local scr=corner(mkui("Frame",{Position=UDim2.fromOffset(20,80),Size=UDim2.fromOffset(480,170),BackgroundColor3=GA(8,30,20),BorderSizePixel=0,ClipsDescendants=true,ZIndex=4},st.f),16) mkui("UIStroke",{Thickness=5,Color=GA(34,36,40)},scr) for i=1,11 do mkui("Frame",{Position=UDim2.fromOffset(i*40,0),Size=UDim2.new(0,i==6 and 2 or 1,1,0),BackgroundColor3=GA(70,150,100),BackgroundTransparency=.6,BorderSizePixel=0,ZIndex=4},scr) end for i=1,4 do mkui("Frame",{Position=UDim2.fromOffset(0,i*34),Size=UDim2.new(1,0,0,1),BackgroundColor3=GA(70,150,100),BackgroundTransparency=.6,BorderSizePixel=0,ZIndex=4},scr) end
 		local want_={rng:NextInteger(2,6),rng:NextInteger(2,6),rng:NextInteger(0,7)} local have={} for k=1,3 do repeat have[k]=k==3 and rng:NextInteger(0,7) or rng:NextInteger(1,7) until math.abs(have[k]-want_[k])>1 end
 		local function y(q,u,t) return 85-math.sin((u*(1+q[2]*.6)+q[3]/8+t*.12)*2*math.pi)*(12+q[1]*8.4) end local A_,B_={},{} for i=0,N do A_[i]=corner(mkui("Frame",{AnchorPoint=Vector2.new(.5,.5),Size=UDim2.fromOffset(9,9),BackgroundColor3=GA(242,162,59),BackgroundTransparency=.35,BorderSizePixel=0,ZIndex=5},scr),5) B_[i]=corner(mkui("Frame",{AnchorPoint=Vector2.new(.5,.5),Size=UDim2.fromOffset(6,6),BackgroundColor3=GA(150,255,180),BorderSizePixel=0,ZIndex=6},scr),3) end
-		local val={} local drag local turn local function check() if turn then turn() end for k=1,3 do val[k].Text=({"HEIGHT","WIDTH","SHIFT"})[k] val[k].TextColor3=have[k]==want_[k] and GA(110,230,140) or GA(206,214,246) end if have[1]==want_[1] and have[2]==want_[2] and have[3]==want_[3] then st.win=true end end
-		local knob={} for k=1,3 do local x=20+(k-1)*164 local bx=well(st,x,268,152,136,GA(40,43,48)) val[k]=mkui("TextLabel",{Position=UDim2.fromOffset(0,4),Size=UDim2.new(1,0,0,26),BackgroundTransparency=1,Font=Enum.Font.RobotoMono,TextSize=17,Text="",ZIndex=5},bx) for q=0,(k==3 and 7 or 6) do local a=k==3 and q/8*2*math.pi or math.rad(-120+q*40) mkui("Frame",{AnchorPoint=Vector2.new(.5,.5),Position=UDim2.fromOffset(76+math.sin(a)*42,82-math.cos(a)*42),Size=UDim2.fromOffset(3,9),Rotation=math.deg(a),BackgroundColor3=GA(210,208,200),BorderSizePixel=0,ZIndex=5},bx) end knob[k]=corner(mkui("TextButton",{Text="",AutoButtonColor=false,AnchorPoint=Vector2.new(.5,.5),Position=UDim2.fromOffset(76,82),Size=UDim2.fromOffset(62,62),BackgroundColor3=GA(22,23,26),BorderSizePixel=0,ZIndex=5},bx),31) mkui("UIStroke",{Thickness=3,Color=GA(98,102,108),ApplyStrokeMode=Enum.ApplyStrokeMode.Border},knob[k]) mkui("Frame",{AnchorPoint=Vector2.new(.5,0),Position=UDim2.new(.5,0,0,3),Size=UDim2.fromOffset(5,20),BackgroundColor3=GA(255,150,50),BorderSizePixel=0,ZIndex=6},knob[k])
+		local val={} local drag local turn local bxs,wasM={},{} local stat=mkui("TextLabel",{Position=UDim2.fromOffset(0,6),Size=UDim2.new(1,0,0,30),BackgroundTransparency=1,Font=Enum.Font.GothamBlack,TextSize=18,Text="",TextColor3=GA(206,214,246),TextStrokeTransparency=.4,ZIndex=8},scr) local function check() if turn then turn() end local ok=0 for k=1,3 do local m=have[k]==want_[k] if m then ok+=1 end val[k].Text=({"HEIGHT","WIDTH","SHIFT"})[k]..(m and "  ✓ MATCH" or "") val[k].TextColor3=m and GA(110,230,140) or GA(206,214,246) if bxs[k] then bxs[k].BackgroundColor3=m and GA(30,96,52) or GA(40,43,48) if m and not wasM[k] then ping(2) end end wasM[k]=m end stat.Text=ok==3 and "SIGNAL LOCKED" or ok.." OF 3 DIALS MATCH" stat.TextColor3=ok==3 and GA(110,230,140) or GA(206,214,246) stat.TextSize=ok==3 and 30 or 18 if ok==3 then st.win=true end end
+		local knob={} for k=1,3 do local x=20+(k-1)*164 local bx=well(st,x,268,152,136,GA(40,43,48)) bxs[k]=bx val[k]=mkui("TextLabel",{Position=UDim2.fromOffset(0,4),Size=UDim2.new(1,0,0,26),BackgroundTransparency=1,Font=Enum.Font.RobotoMono,TextSize=17,Text="",ZIndex=5},bx) for q=0,(k==3 and 7 or 6) do local a=k==3 and q/8*2*math.pi or math.rad(-120+q*40) mkui("Frame",{AnchorPoint=Vector2.new(.5,.5),Position=UDim2.fromOffset(76+math.sin(a)*42,82-math.cos(a)*42),Size=UDim2.fromOffset(3,9),Rotation=math.deg(a),BackgroundColor3=GA(210,208,200),BorderSizePixel=0,ZIndex=5},bx) end knob[k]=corner(mkui("TextButton",{Text="",AutoButtonColor=false,AnchorPoint=Vector2.new(.5,.5),Position=UDim2.fromOffset(76,82),Size=UDim2.fromOffset(62,62),BackgroundColor3=GA(22,23,26),BorderSizePixel=0,ZIndex=5},bx),31) mkui("UIStroke",{Thickness=3,Color=GA(98,102,108),ApplyStrokeMode=Enum.ApplyStrokeMode.Border},knob[k]) mkui("Frame",{AnchorPoint=Vector2.new(.5,0),Position=UDim2.new(.5,0,0,3),Size=UDim2.fromOffset(5,20),BackgroundColor3=GA(255,150,50),BorderSizePixel=0,ZIndex=6},knob[k])
 			local grab=mkui("TextButton",{Text="",BackgroundTransparency=1,AnchorPoint=Vector2.new(.5,.5),Position=UDim2.fromOffset(76,82),Size=UDim2.fromOffset(84,84),ZIndex=9},bx) grab.InputBegan:Connect(function(inp) if st.win or (inp.UserInputType~=Enum.UserInputType.MouseButton1 and inp.UserInputType~=Enum.UserInputType.Touch) then return end
 				local function ang(p) local m=knob[k].AbsolutePosition+knob[k].AbsoluteSize/2 return math.deg(math.atan2(p.X-m.X,-(p.Y-m.Y))) end local last=ang(inp.Position) local cur=k==3 and have[3]*45 or -120+(have[k]-1)*40 drag=k local cn,ce cn=UIS.InputChanged:Connect(function(m) if m.UserInputType==Enum.UserInputType.MouseMovement or m.UserInputType==Enum.UserInputType.Touch then local a=ang(m.Position) local d=(a-last+180)%360-180 last=a cur+=d if k<3 then cur=math.clamp(cur,-120,120) end knob[k].Rotation=cur local n=k==3 and math.floor(cur/45+.5)%8 or math.clamp(math.floor((cur+120)/40+.5)+1,1,7) if n~=have[k] and not st.win then have[k]=n ping(.9+n*.08) check() end end end)
 				ce=UIS.InputEnded:Connect(function(m) if m.UserInputType==inp.UserInputType then cn:Disconnect() ce:Disconnect() drag=nil if turn then turn() end end end) end)
@@ -801,12 +816,17 @@ function ACT.fish(q,part) local A_,B_=part:GetAttribute("A"),part:GetAttribute("
 	catchN=catchN%#CATCH+1 local c=CATCH[catchN] local ps={} for i,k in c[2] do ps[i]={bit(k[1],k[2],CFrame.new(A_)),k[3]} end burst(A_,WATER) local t0=os.clock() local told=false
 	while os.clock()-t0<4 do local t=os.clock()-t0 local u=math.min(1,t/.7) u=u*(2-u) local out=math.clamp((t-3.3)/.6,0,1) local p=A_:Lerp(B_-Vector3.new(0,1.6,0),u)-Vector3.new(0,out*out*9,0) local cf=CFrame.new(p)*CFrame.Angles(0,t*1.6,math.sin(t*5)*.16) for _,k in ps do k[1].CFrame=cf*k[2] end if u>=1 and not told then told=true say(ps[1][1],c[1],2.4) end Run.RenderStepped:Wait() end for _,k in ps do k[1]:Destroy() end end
 -- wet floor signs go flying when anyone barrels through them, then get put back
-local knocks={} for _,m in Tags:GetTagged("Knock") do knocks[#knocks+1]={m=m,p=m:GetPivot().Position,t=-99} end
-local function topple(k,dir) k.t=os.clock() local c=k.m:Clone() c:RemoveTag("Knock") local root for _,d in c:GetDescendants() do if d:IsA("BasePart") then if not root then root=d else local w=Instance.new("WeldConstraint") w.Part0=root w.Part1=d w.Parent=d end d.CanCollide=d.Name=="Sign panel" or d.Name=="Cone" d.CustomPhysicalProperties=PhysicalProperties.new(.12,.5,.35) end end
+local knocks={} for _,m in Tags:GetTagged("Knock") do local lo=math.huge for _,d in m:GetDescendants() do if d:IsA("BasePart") then lo=math.min(lo,d.Position.Y-d.Size.Y/2) end end knocks[#knocks+1]={m=m,p=m:GetPivot().Position,t=-99,floor=lo} end
+local function topple(k,dir) if k.down then return end k.t=os.clock() k.down=true task.spawn(function() local m=k.m local base=k.base or m:GetPivot() k.base=base local tip=math.rad(m.Name:find("cone") and 74 or 71) local ax=Vector3.new(0,1,0):Cross(dir).Unit local F=Vector3.new(base.Position.X,k.floor or base.Position.Y-1.3,base.Position.Z)+dir*.4
+		local function at(a,sl) m:PivotTo(CFrame.new(F+dir*sl)*CFrame.fromAxisAngle(ax,a)*CFrame.new(-F)*base) end
+		local t0=os.clock() while os.clock()-t0<.42 do local u=(os.clock()-t0)/.42 at(tip*u*u,2.4*(1-(1-u)^2)) Run.Heartbeat:Wait() end at(tip,2.4) for i=1,3 do at(tip-.05*(4-i),2.4) task.wait(.04) end at(tip,2.4)
+		repeat task.wait(.5) local _,_,r=parts() local far=not r or (r.Position-base.Position).Magnitude>16 until os.clock()-k.t>7 and far
+		local t1=os.clock() while os.clock()-t1<.5 do local u=(os.clock()-t1)/.5 at(tip*(1-u),2.4*(1-u)) Run.Heartbeat:Wait() end m:PivotTo(base) k.down=false k.t=os.clock() end) end
+local function toppleOld(k,dir) k.t=os.clock() local c=k.m:Clone() c:RemoveTag("Knock") local root for _,d in c:GetDescendants() do if d:IsA("BasePart") then if not root then root=d else local w=Instance.new("WeldConstraint") w.Part0=root w.Part1=d w.Parent=d end d.CanCollide=d.Name=="Sign panel" or d.Name=="Cone" d.CustomPhysicalProperties=PhysicalProperties.new(.12,.5,.35) end end
 	for _,d in k.m:GetDescendants() do if d:IsA("BasePart") then d.Transparency=1 elseif d:IsA("SurfaceGui") then d.Enabled=false end end
 	c.Parent=workspace for _,d in c:GetDescendants() do if d:IsA("BasePart") then d.Anchored=false end end root.AssemblyLinearVelocity=dir*24+Vector3.new(0,17,0) root.AssemblyAngularVelocity=Vector3.new(dir.Z*9,math.random(-8,8),-dir.X*9)
 	task.delay(9,function() c:Destroy() for _,d in k.m:GetDescendants() do if d:IsA("BasePart") then d.Transparency=0 elseif d:IsA("SurfaceGui") then d.Enabled=true end end end) end
-Run.Heartbeat:Connect(function() local _,_,r=parts() if not r then return end for _,k in knocks do if os.clock()-k.t>9.5 then local d=r.Position-k.p if Vector3.new(d.X,0,d.Z).Magnitude<2 and math.abs(d.Y)<4.5 then local v=r.AssemblyLinearVelocity v=Vector3.new(v.X,0,v.Z) if v.Magnitude>6 then topple(k,v.Unit) end end end end end)
+Run.Heartbeat:Connect(function() local _,_,r=parts() if not r then return end for _,k in knocks do if not k.down and os.clock()-k.t>1.5 then local d=r.Position-k.p if Vector3.new(d.X,0,d.Z).Magnitude<2 and math.abs(d.Y)<4.5 then local v=r.AssemblyLinearVelocity v=Vector3.new(v.X,0,v.Z) if v.Magnitude>6 then topple(k,v.Unit) end end end end end)
 -- goose eggs break if you tread on them, and the geese have opinions
 local eggs={} for _,e in Tags:GetTagged("Egg") do eggs[#eggs+1]=e end local broke=0
 Run.Heartbeat:Connect(function() if #eggs==0 then return end local _,h,r=parts() if not r then return end local feet=r.Position.Y-r.Size.Y/2-h.HipHeight
@@ -832,7 +852,7 @@ local V=Vector3.new
 local SCENES={
 	{stage=2,path={V(71,0,-73),V(-81,0,-73),V(-81,0,-104)},start={2,4.5,0.5},lane=4.5,speed=20.4,go=function(p) return p.Z<-62 end,early=function(p,s) return s==1 and p.Z<-40 end,
 		cam=V(43,6.5,-75),look=V(65,4.2,-72.5),face=V(-1,0,0)},
-	{stage=6,guard=true,path={V(-81,0,-347),V(-81,0,-314),V(-38,0,-314),V(74,0,-314)},start={3,5.5,1.5},lane=2.8,speed=20.6,go=function() return true end,early=function(p,s) return s==5 and p.Z<-284 end,
+	{stage=6,guard=true,path={V(-81,0,-347),V(-81,0,-314),V(-38,0,-314),V(74,0,-314)},start={3,5.5,1.5},lane=2.8,speed=21.6,hard=true,go=function() return true end,early=function(p,s) return s==5 and p.Z<-284 end,
 		cam=V(-81,6.4,-312),look=V(-81,5,-342),face=V(1,0,0)},
 }
 for _,s in SCENES do s.len={0} for i=2,#s.path do s.len[i]=s.len[i-1]+(s.path[i]-s.path[i-1]).Magnitude end end
@@ -866,7 +886,7 @@ local function throw(b,r)
 	task.delay(.16,function()
 		if not b.m.Parent or not r.Parent then return end
 		local from=b.pos+b.face*1.6+V(0,5.2,0) local far=(r.Position-from).Magnitude if far>75 then return end
-		local t=math.clamp(far/58,.22,1) local to=r.Position+r.AssemblyLinearVelocity*t*.9+V(math.random()*5-2.5,math.random()*2.4-.4,math.random()*5-2.5)
+		local t=math.clamp(far/58,.22,1) local sp_=scene and scene.hard and .4 or 1 local to=r.Position+r.AssemblyLinearVelocity*t*.95+V((math.random()*5-2.5)*sp_,math.random()*2.4-.4,(math.random()*5-2.5)*sp_)
 		local p=Instance.new("Part") p.Name="Paper ball" p.Shape=Enum.PartType.Ball p.Size=V(.62,.62,.62) p.Color=paper[math.random(#paper)] p.Material=Enum.Material.Fabric p.CustomPhysicalProperties=PhysicalProperties.new(.02,.7,.45) p.CanTouch=false p.CFrame=CFrame.new(from)*CFrame.Angles(math.random()*6,math.random()*6,0)
 		p.Parent=workspace p.AssemblyLinearVelocity=(to-from)/t+V(0,workspace.Gravity*t/2,0) p.AssemblyAngularVelocity=V(math.random(-20,20),math.random(-20,20),math.random(-20,20)) game:GetService("Debris"):AddItem(p,7)
 	end)
@@ -891,6 +911,26 @@ chaseReset=function() if scene and mode~="stop" then if stage()==scene.stage the
 local function hop(p)
 	local y=0 for _,q in hurdles do local o=q.Position if math.abs(p.Z-o.Z)<q.Size.Z/2+3 then local d=math.abs(p.X-o.X) if d<5.5 then y=math.max(y,(q:GetAttribute("H")+1.4)*(1-(d/5.5)^2)) end end end return y
 end
+-- first chase only: the hall stops three times to teach run, slide and jump, with you and the three of them frozen
+local BEATS={{keys={"SHIFT"},title="RUN!",text="Hold SHIFT to sprint",touch="Hold the RUN button to sprint"},
+	{x=1,keys={"SHIFT","+","C"},title="SLIDE UNDER",text="While sprinting, press C to slide under the shutter",touch="While running, tap SLIDE to get under the shutter"},
+	{x=-24,keys={"SHIFT","SPACE"},title="JUMP THE WATER",text="Keep sprinting and jump just before the puddle",touch="Keep running and jump just before the puddle"}}
+local beatN,paused=0,false
+local function lesson(bt)
+	local _,_,r=parts() if not r then return end
+	paused=true frozen=true slideT=0 local v=r.AssemblyLinearVelocity r.Anchored=true
+	local kb=UIS.KeyboardEnabled local GOLD_=Color3.fromRGB(255,214,96)
+	local f=UI.mk("Frame",{AnchorPoint=Vector2.new(.5,.5),Position=UDim2.fromScale(.5,.38),Size=UDim2.fromOffset(660,kb and 226 or 160),BackgroundColor3=Color3.fromRGB(14,18,40),BackgroundTransparency=.2,BorderSizePixel=0,ZIndex=5},gui)
+	UI.mk("UICorner",{CornerRadius=UDim.new(0,18)},f) UI.mk("UIStroke",{Thickness=3,Color=GOLD_},f) local sc_=UI.mk("UIScale",{Scale=.5*math.clamp(cam.ViewportSize.X/1150,.62,1.2)},f)
+	Tween:Create(sc_,TweenInfo.new(.25,Enum.EasingStyle.Back),{Scale=math.clamp(cam.ViewportSize.X/1150,.62,1.2)}):Play()
+	UI.title(f,bt.title,58,GOLD_,{AnchorPoint=Vector2.new(.5,0),Position=UDim2.new(.5,0,0,12),ZIndex=6})
+	if kb then local k=UI.keys(f,bt.keys,56) k.AnchorPoint=Vector2.new(.5,0) k.Position=UDim2.new(.5,0,0,86) for _,d in k:GetDescendants() do if d:IsA("GuiObject") then d.ZIndex=7 end end end
+	UI.type(f,kb and bt.text or bt.touch,24,{AnchorPoint=Vector2.new(.5,1),Position=UDim2.new(.5,0,1,-22),ZIndex=6})
+	local bar=UI.mk("Frame",{AnchorPoint=Vector2.new(0,1),Position=UDim2.new(0,18,1,-10),Size=UDim2.new(1,-36,0,5),BackgroundColor3=GOLD_,BorderSizePixel=0,ZIndex=6},f) UI.mk("UICorner",{CornerRadius=UDim.new(1,0)},bar)
+	local HOLD=bt.x and 2.6 or 3 Tween:Create(bar,TweenInfo.new(HOLD,Enum.EasingStyle.Linear),{Size=UDim2.new(0,0,0,5)}):Play()
+	local t0=os.clock() while os.clock()-t0<HOLD and not inMenu() do task.wait() end f:Destroy()
+	local _,_,r2=parts() if r2 then r2.Anchored=false r2.AssemblyLinearVelocity=v end frozen=false paused=false
+end
 local function reveal(sc)
 	mode="reveal" seen[sc]=true
 	local c,h,r=parts() if not r then mode="wait" return end
@@ -902,8 +942,9 @@ local function reveal(sc)
 	local _,_,r2=parts() r2=r2 or r
 	if r2.Parent then r2.CFrame=CFrame.lookAt(r2.Position,r2.Position+sc.face) end
 	local tw=Tween:Create(cam,TweenInfo.new(.4,Enum.EasingStyle.Sine),{CFrame=CFrame.lookAt(r2.Position-sc.face*11+V(0,5,0),r2.Position+V(0,1.5,0))}) tw:Play() tw.Completed:Wait()
-	cam.CameraType=Enum.CameraType.Custom frozen=false mode="run" clock=0 nextTaunt=1.2 nextThrow=1
-	hint("run",{"SHIFT","Sprint","C","Slide while sprinting"},7)
+	cam.CameraType=Enum.CameraType.Custom
+	if sc==SCENES[1] then beatN=1 lesson(BEATS[1]) else hint("run",{"SHIFT","Sprint","C","Slide while sprinting"},7) end
+	frozen=false mode="run" clock=0 nextTaunt=1.2 nextThrow=1
 end
 Run.PreSimulation:Connect(function() for _,b in crew do if b.arm then local t=(os.clock()-b.arm)/.42 if t>=1 then b.arm=nil else if b.sh==nil then b.sh=false for _,d in b.m:GetDescendants() do if d.Name=="RightShoulder" and (d:IsA("Motor6D") or d:IsA("AnimationConstraint")) then b.sh=d end end end if b.sh then b.sh.Transform=CFrame.Angles(t<.38 and 2.9*math.sin(t/.38*math.pi/2) or 2.9-2.5*(t-.38)/.62,0,0) end end end end end)
 Run.Heartbeat:Connect(function(dt)
@@ -927,21 +968,23 @@ Run.Heartbeat:Connect(function(dt)
 		clock+=dt
 		if scene.go(r.Position) and not busy then if not seen[scene] then task.spawn(reveal,scene) elseif clock>.6 then mode="run" clock=0 nextTaunt=.4 nextThrow=.8 end end
 	elseif mode=="run" then
+		if paused then for _,b in crew do play(b,b.low and "idle" or "run",0) end return end
 		clock+=dt
 		if hunting then if s~=scene.stage+1 or not r or r.Position.X>62 or r.Position.Z<-324.5 then hunting=false mode="stop" clock=0 return end
 		elseif s>scene.stage then mode="stop" clock=0 return end
 		if not r then return end
-		if clock>nextThrow and crew[1] then nextThrow=clock+.45+math.random()*.8 throw(crew[math.random(1,#crew)],r) end
+		local nb=scene==SCENES[1] and beatN>=1 and BEATS[beatN+1] if nb and r.Position.X<nb.x and (h.FloorMaterial~=Enum.Material.Air or r.Position.X<nb.x-4) and not busy then beatN+=1 task.spawn(lesson,nb) return end
+		if clock>nextThrow and crew[1] then nextThrow=clock+(scene.hard and .3+math.random()*.5 or .45+math.random()*.8) throw(crew[math.random(1,#crew)],r) end
 		if clock>nextTaunt then nextTaunt=clock+2.4+math.random() taunt() end
 		local p=r.Position local target=project(scene,p)
 		for _,b in crew do
 			local speed=(scene.speed-b.i*.15)*math.clamp(clock/.5,.35,1)
 			local flat=V(p.X-b.pos.X,0,p.Z-b.pos.Z) local goal
-			if flat.Magnitude<9 then goal=V(p.X,0,p.Z) else goal=lane(scene,b,project(scene,b.pos)+(target>=project(scene,b.pos) and 6 or -6)) end
+			if flat.Magnitude<(scene.hard and 18 or 9) then goal=V(p.X,0,p.Z)+(scene.hard and V(r.AssemblyLinearVelocity.X,0,r.AssemblyLinearVelocity.Z)*.25 or V(0,0,0)) else goal=lane(scene,b,project(scene,b.pos)+(target>=project(scene,b.pos) and 6 or -6)) end
 			local to=goal-b.pos
 			if to.Magnitude>.2 then local dir=to.Unit b.pos+=dir*math.min(speed*dt,to.Magnitude) b.face=b.face:Lerp(dir,math.min(1,dt*10)).Unit end
 			local y=hop(b.pos) put(b,y) play(b,b.low and "idle" or "run",y>.4 and .35 or speed/16)
-			if flat.Magnitude<3 and math.abs(y+3-p.Y)<5.5 and not busy then task.spawn(reset) return end
+			if flat.Magnitude<(scene.hard and 3.6 or 3) and math.abs(y+3-p.Y)<5.5 and not busy then task.spawn(reset) return end
 		end
 	elseif mode=="stop" then
 		clock+=dt
@@ -979,7 +1022,7 @@ local function onStage()
 	local from=last last=stage() paint() if last<from then table.clear(done) end
 	if stage()==1 then hint("sprint",{"SHIFT","Sprint"},5) elseif stage()==3 then hint("duck",{"C","Crouch","SHIFT + C","Slide"},6) elseif stage()==7 then hint("hang",{"SPACE","Jump to grab bars and the zip line"},7) end
 	if CARD[stage()] and from==stage()-1 and not inMenu() then task.spawn(travel,CARD[stage()][1],CARD[stage()][2]) end
-	if stage()==10 then hint("bus",{"YOU MADE IT","Hop on the bus"},8) elseif stage()==12 then hint("robots",{"LOOK BOTH WAYS","Robots have right of way"},5) elseif stage()==16 then hint("run",{"RACE","Beat the three of them to the wire"},6) elseif stage()==17 then hint("crawl",{"C","Crawl. Stand up and you're shot"},7) elseif stage()==18 then hint("fly",{"READY ROOM","Rifle range first, then your jet"},6) elseif stage()==19 then hint("suits",{"E","Take any suit"},5) elseif stage()==20 then hint("dive",{"W","Swim where you look","SPACE","Up","C","Down"},10) elseif stage()==21 then hint("rig",{"HARNESS ON","It carries most of your weight"},6) elseif stage()==22 then hint("rig2",{"2.5 G","Sprint into short jumps. Leave a ring when it lights"},8) elseif stage()==23 then hint("end",{"ASTRONAUT CASE","Tell the director when you're ready for launch day"},14) end
+	if stage()==10 then hint("bus",{"YOU MADE IT","Hop on the bus"},8) elseif stage()==12 then hint("robots",{"LOOK BOTH WAYS","Robots have right of way"},5) elseif stage()==16 then hint("race",{"RACE","Beat Joe, Jynxzi and Speed round the track to the finish"},7) elseif stage()==17 then hint("crawl",{"C","Crawl. Stand up and you're shot"},7) elseif stage()==18 then hint("fly",{"READY ROOM","Rifle range first, then your jet"},6) elseif stage()==19 then hint("suits",{"E","Take any suit"},5) elseif stage()==20 then hint("dive",{"W","Swim where you look","SPACE","Up","C","Down"},10) elseif stage()==21 then hint("rig",{"HARNESS ON","It carries most of your weight"},6) elseif stage()==22 then hint("rig2",{"2.5 G","Sprint into short jumps. Leave a ring when it lights"},8) elseif stage()==23 then hint("end",{"ASTRONAUT CASE","Tell the director when you're ready for launch day"},14) end
 	if (stage()==10 or stage()==23) and not done[stage()] then done[stage()]=true
 		local m=pad(stage()) local at=Instance.new("Attachment") at.Position=Vector3.new(0,9,0) at.Parent=m.Trigger
 		for _,c in {GREEN,AMBER,Color3.fromRGB(105,183,201),Color3.fromRGB(224,87,75)} do local e=Instance.new("ParticleEmitter") e.Color=ColorSequence.new(c) e.Size=NumberSequence.new(.28) e.Lifetime=NumberRange.new(2,3.5) e.Speed=NumberRange.new(12,20) e.SpreadAngle=Vector2.new(70,70) e.Acceleration=Vector3.new(0,-16,0) e.RotSpeed=NumberRange.new(-260,260) e.Rate=0 e.Parent=at e:Emit(45) end

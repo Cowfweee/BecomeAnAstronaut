@@ -72,7 +72,7 @@ local junk={}
 local function item(pos,spin,list) local m=mk("Folder",{Name="Drifting"},set) local ps={} for i,q in list do ps[i]={prop(q[1],C(),q[3],q[4],q[5],m),q[2]} end junk[#junk+1]={p=pos,s=spin,ps=ps,o=rng:NextNumber(0,6)} end
 local W,F_=Enum.Material.Wood,Enum.Material.Fabric local CY,BALL=Enum.PartType.Cylinder,Enum.PartType.Ball
 item(V(11.2,-4.2,-30),V(.13,.2,.06),{{V(2.6,3.1,1.3),C(),rgb(196,64,52),F_},{V(2.1,1.5,.5),C(0,-.5,-.85),rgb(168,50,42),F_},{V(2.65,.14,1.36),C(0,.75,0),rgb(242,196,92)},{V(.35,2.5,.2),C(-.75,0,.75),rgb(60,40,40),F_},{V(.35,2.5,.2),C(.75,0,.75),rgb(60,40,40),F_},{V(.8,.2,.3),C(0,1.65,0),rgb(60,40,40),F_}})
-item(V(3.4,-5.6,-27),V(.22,-.1,.16),{{V(1.7,.12,2.2),C(0,.2,0),rgb(47,107,116)},{V(1.7,.12,2.2),C(0,-.2,0),rgb(47,107,116)},{V(1.6,.3,2.08),C(.04,0,0),rgb(244,236,214)},{V(.12,.5,2.2),C(-.85,0,0),rgb(38,88,96)}})
+-- the old floating book read as a black box against Jupiter; it is gone
 item(V(14.5,1.6,-36),V(.3,.14,-.2),{{V(2.2,.26,.26),C(),rgb(242,186,60),nil,CY},{V(.3,.27,.27),C(-1.2,0,0),rgb(190,190,196),Enum.Material.Metal,CY},{V(.28,.26,.26),C(-1.45,0,0),rgb(226,120,120),nil,CY},{V(.3,.14,.14),C(1.2,0,0),rgb(228,196,150),W,CY}})
 item(V(1.2,5.2,-33),V(-.16,.12,.25),{{V(1.1,1.1,1.1),C(),rgb(196,48,44),nil,BALL},{V(.4,.09,.09),C(0,.62,0)*A(0,0,1.4),rgb(94,66,44),W,CY},{V(.42,.08,.24),C(.24,.66,0)*A(0,0,.3),rgb(94,150,62)}})
 -- you, in a helmet

@@ -21,6 +21,8 @@ local function flag(p,face)
  local function fr(x,y,w,h,c) local f=Instance.new("Frame") f.BorderSizePixel=0 f.BackgroundColor3=c f.Position=UDim2.fromScale(x,y) f.Size=UDim2.fromScale(w,h) f.Parent=g return f end
  for i=0,12 do fr(0,i/13,1,1/13+.002,i%2==0 and rgb(178,34,52) or rgb(255,255,255)) end
  fr(0,0,.4,7/13,rgb(41,51,92)) for r=0,8 do local n=r%2==0 and 6 or 5 for k=0,n-1 do local t=Instance.new("TextLabel") t.BackgroundTransparency=1 t.Text="★" t.TextScaled=true t.TextColor3=Color3.new(1,1,1) t.Font=Enum.Font.SourceSans t.AnchorPoint=Vector2.new(.5,.5) t.Size=UDim2.fromScale(.052,.07) t.Position=UDim2.fromScale(((r%2==0 and .5 or 1)+k)/6*.4,(r+.8)/9.6*7/13) t.Parent=g end end
+ -- an embroidered patch, not a white block: navy edges, the flag on both faces so it shows whichever way the part sits
+ local opp={[Enum.NormalId.Front]=Enum.NormalId.Back,[Enum.NormalId.Back]=Enum.NormalId.Front,[Enum.NormalId.Left]=Enum.NormalId.Right,[Enum.NormalId.Right]=Enum.NormalId.Left,[Enum.NormalId.Top]=Enum.NormalId.Bottom,[Enum.NormalId.Bottom]=Enum.NormalId.Top} local g2=g:Clone() g2.Face=opp[face] g2.Parent=p p.Color=rgb(41,51,92) p.Material=Enum.Material.Fabric p.Size=Vector3.new(p.Size.X,p.Size.Y,math.min(p.Size.Z,.03))
  return g
 end
 M.flag=flag
@@ -43,6 +45,9 @@ function M.wear(char,o)
  if la then local cf,k=fit(char,la) local w=k.X cf=cf*C(0,.17*k.Y,0) local p=part(la,cf*C(-w*.60,0,0)*A(0,pi/2,0)*A(-.06,0,0),V(w*.60,w*.32,.05),rgb(255,255,255)) if not o.colour then flag(p,Enum.NormalId.Front) end end
  if ra then local cf,k=fit(char,ra) local w=k.X cf=cf*C(w*.585,.17*k.Y,0)*A(0,0,.06) part(ra,cf,V(.05,w*.46,w*.46),rgb(30,40,82),nil,Enum.PartType.Cylinder) part(ra,cf*C(.02,0,0),V(.05,w*.30,w*.30),rgb(236,160,76),nil,Enum.PartType.Cylinder) part(ra,cf*C(.035,0,0)*A(.5,0,0),V(.05,w*.05,w*.52),rgb(246,240,226)) end
  local np=part(torso,C(0,.665*ky,-.625*kz),V(.74*kx,.15*ky,.05),rgb(30,36,60)) if not o.colour then local g=Instance.new("SurfaceGui") g.Face=Enum.NormalId.Front g.SizingMode=Enum.SurfaceGuiSizingMode.PixelsPerStud g.PixelsPerStud=110 g.Parent=np local t=Instance.new("TextLabel") t.Size=UDim2.fromScale(1,1) t.BackgroundTransparency=1 t.TextScaled=true t.Font=Enum.Font.GothamBold t.TextColor3=rgb(246,211,107) t.Text=o.name or "CREW" t.Parent=g end
+ -- the gloves hang palm-in, a touch wider than the sleeve so the cuffs never flicker; the collar ring sits on the neck, not in the face
+ for _,g in f:GetChildren() do if g.Name=="S3GloveL" or g.Name=="S3GloveR" then local w=g:FindFirstChildOfClass("Weld") if w then w.C0=w.C0*A(0,g.Name=="S3GloveL" and -pi/2 or pi/2,0) end g.Size=V(g.Size.X*1.06,g.Size.Y,g.Size.Z*1.06) end end
+ do local st=f:FindFirstChild("S3Torso") local ring=st and st:FindFirstChild("S3Torso__metal_8E969C") local tw=st and st:FindFirstChildOfClass("Weld") local rw=ring and ring:FindFirstChildOfClass("Weld") local na,nb=torso:FindFirstChild("NeckRigAttachment"),head:FindFirstChild("NeckRigAttachment") if tw and rw and na and nb then local top=(tw.C0*rw.C0).Y+ring.Size.Y/2 local chin=na.Position.Y-nb.Position.Y-head.Size.Y/2 local d=math.clamp(top-chin-.03,0,.6) if d>0 then tw.C0=C(0,-d,0)*tw.C0 local pw=np and np:FindFirstChildOfClass("Weld") if pw then pw.C0=C(0,-d,0)*pw.C0 end end end end
  -- hood, gold sun visor pushed up, and the clear bubble inside
  local r=math.max(head.Size.X,head.Size.Y,head.Size.Z)*(o.helmet or .635)
  mesh("S3Helmet",head,C(0,.03,0),V(r,r,r)) local vz=mesh("S3Visor",head,C(0,.03,0),V(r,r,r)) if vz then vz.Reflectance=.12 end
